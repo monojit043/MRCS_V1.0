@@ -8,7 +8,7 @@ let jeIsSearchActive = false;
 let jeLastRenderedTagId = null;
 
 // Redirect if not logged in
-if (!localStorage.getItem("token")) {
+if (!window.MRCS && !localStorage.getItem("token")) { // js/session.js handles it when loaded
     window.location.href = "login.html";
 }
 

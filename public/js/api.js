@@ -37,6 +37,8 @@ async function apiFetch(url, options = {}) {
     const token = localStorage.getItem("token");
 
     if (!token) {
+        // js/session.js loads the signed-in person's session (or goes to the login page)
+        if (window.MRCS) { MRCS.recheck(); return; }
         window.location.href = "login.html";
         return;
     }
@@ -57,6 +59,8 @@ async function apiFetch(url, options = {}) {
     const response = await fetch(url, options);
 
     if (response.status === 401) {
+        // js/session.js follows whoever is signed in now (or goes to the login page)
+        if (window.MRCS) { MRCS.recheck(); return; }
         localStorage.clear();
         window.location.href = "login.html";
         return;

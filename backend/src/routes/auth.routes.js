@@ -29,6 +29,7 @@ async function issueSession(res, employeeId) {
     res.json({
         message: "Login successful",
         token,
+        employeeId: user.employeeId,
         role: user.role,
         fullName: user.fullName,
         department: user.department
@@ -44,6 +45,15 @@ router.post("/login", async (req, res) => {
         const employeeId = await checkCredentials(String(username).trim(), password);
         if (!employeeId) {
             return res.status(401).json({ message: "Invalid credentials" });
+        }
+        // One person per browser: someone else signed in (here, in ePULSE or another
+        // module) must sign out first — a sign-in never replaces them silently.
+        const current = sso.currentUserId(req);
+        if (current && current.toUpperCase() !== String(employeeId).toUpperCase()) {
+            return res.status(409).json({
+                signedInAs: current,
+                message: `${current} is signed in on this browser. Sign out first, then sign in as ${String(employeeId).toUpperCase()}.`
+            });
         }
         await issueSession(res, employeeId);
     } catch (err) {
@@ -63,6 +73,13 @@ router.get("/sso", async (req, res) => {
         console.error("SSO: PC-2 unreachable:", err.message);
         res.status(503).json({ message: "Login server (employee database) is unreachable. Please try again later." });
     }
+});
+
+// Who is signed in on this browser (shared cookie) — pages re-check this on load
+// and whenever their tab is shown again. Says nothing more than the employee ID.
+router.get("/whoami", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ employeeId: sso.currentUserId(req) || null });
 });
 
 // Signs out of MRCS and, via the shared cookie, ePULSE and every other module

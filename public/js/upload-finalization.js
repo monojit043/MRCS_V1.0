@@ -12,7 +12,7 @@ const ALL_DEPARTMENTS = [
   "licensor", "client"
 ];
 
-if (!localStorage.getItem("token")) {
+if (!window.MRCS && !localStorage.getItem("token")) { // js/session.js handles it when loaded
   window.location.href = "login.html";
 }
 

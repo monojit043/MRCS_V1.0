@@ -920,34 +920,8 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    document.querySelector('[data-module="review-status"]')
-        .addEventListener("click", () => {
-            dashboardView.style.display = "none";
-            reviewSummarySection.style.display = "block";
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-
-    document
-        .getElementById("backToDashboardFromReview")
-        .addEventListener("click", () => {
-            reviewSummarySection.style.display = "none";
-            dashboardView.style.display = "grid";
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-
-    // Review picker for Tags Status section
-    initReviewPicker("glReviewPicker", (jobNo, unitNo, stage) => {
-        document.getElementById("glJobNo").value = jobNo;
-        document.getElementById("glUnitNo").value = unitNo;
-        document.getElementById("glStage").value = stage;
-    });
-
-    // Review picker for Prerequisites section
-    initReviewPicker("reviewReviewPicker", (jobNo, unitNo, stage) => {
-        document.getElementById("reviewJobNoInput").value = jobNo;
-        document.getElementById("reviewUnitNoInput").value = unitNo;
-        document.getElementById("reviewStageSelect").value = stage;
-    });
-
+    // The old "Review status" tile, its section and Back button are no longer on the page;
+    // both review pickers are set up by admin.html itself (setting them up here as well
+    // would draw them twice).
 });
 
