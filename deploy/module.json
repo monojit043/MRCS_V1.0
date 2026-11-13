@@ -1,8 +1,8 @@
 {
   "name": "MRCS",
   "title": "MRCS (integrated)",
-  "installDir": "E:\MRCS",
-  "backupRoot": "E:\backups\MRCS",
+  "installDir": "E:\\MRCS",
+  "backupRoot": "E:\\backups\\MRCS",
   "port": 5500,
   "appDir": "backend",
   "startScript": "server.js",
