@@ -1,0 +1,17 @@
+{
+  "name": "MRCS",
+  "title": "MRCS (integrated)",
+  "installDir": "E:\MRCS",
+  "backupRoot": "E:\backups\MRCS",
+  "port": 5500,
+  "appDir": "backend",
+  "startScript": "server.js",
+  "keep": ["backend/.env", "backend/uploads", "backend/db_backups"],
+  "emptyDirs": ["backend/uploads"],
+  "dbEnv": { "host": "DB_HOST", "port": "DB_PORT", "name": "DB_NAME", "user": "DB_USER", "password": "DB_PASSWORD" },
+  "required": ["DB_PASSWORD", "OLD_DB_NAME", "OLD_UPLOADS_DIR", "JWT_SECRET", "SSO_SECRET", "EMP_DB_HOST", "EMP_DB_NAME", "PIMS_DB_HOST", "PIMS_DB_NAME"],
+  "generate": [],
+  "migrate": [{ "script": "src/data/upgradeDb.js" }, { "script": "src/data/linkPc2.js" }],
+  "seed": [],
+  "releaseExtras": []
+}
