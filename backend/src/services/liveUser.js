@@ -12,7 +12,8 @@ const ROLE_RANK = { JE: 1, LE: 2, GL: 3 };
 // Returns null only if the user doesn't exist or is inactive.
 async function loadLiveUser(employeeId) {
   const { rows } = await pool.query(
-    `SELECT u.id AS employee_id, u.name AS employee_name, nullif(trim(u.department), '') AS department,
+    `SELECT u.id AS employee_id, u.name AS employee_name, CASE WHEN lower(trim(u.department)) = 'pem' THEN 'PEM'
+                 ELSE nullif(lower(trim(u.department)), '') END AS department,   -- MRCS spelling: lowercase, "PEM"
             ARRAY(SELECT DISTINCT ua.role FROM effective_assignments ua
                   WHERE upper(ua.employee_id) = upper(u.id)) AS roles
      FROM pc2_emp.users u

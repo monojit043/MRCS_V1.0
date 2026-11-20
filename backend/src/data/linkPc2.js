@@ -108,6 +108,9 @@ async function main() {
       console.log("  dropped local table master_employees (+ FK from user_assignments)");
     }
 
+    // PIMS may spell departments in any case ("PIPING", "General Civil"); MRCS's
+    // user_assignments CHECK wants its own spelling: lowercase, except "PEM".
+    const DEPT = (col) => `(CASE WHEN lower(trim(${col})) = 'pem' THEN 'PEM' ELSE lower(trim(${col})) END)`;
     console.log("  3/4 creating live views (master_employees, pims_projects, pims_units, effective_assignments)...");
     await client.query(`
       DROP VIEW IF EXISTS public.master_employees;
@@ -115,7 +118,7 @@ async function main() {
         SELECT id::varchar(50)          AS employee_id,
                name::varchar(100)       AS employee_name,
                email::varchar(150)      AS email,
-               department::varchar(50)  AS department
+               ${DEPT('department')}::varchar(50) AS department
         FROM pc2_emp.users
         WHERE is_active = 1 AND nullif(trim(department), '') IS NOT NULL;
 
@@ -170,20 +173,20 @@ async function main() {
                'assigned'::varchar(10) AS source
         FROM user_assignments ua
         UNION
-        SELECT u.id::varchar(50), 'GL', u.department::varchar(100), pu.job_no, pu.master_unit, NULL, 'pims'
+        SELECT u.id::varchar(50), 'GL', ${DEPT('u.department')}::varchar(100), pu.job_no, pu.master_unit, NULL, 'pims'
         FROM pc2_pims.user_unit_roles r
         JOIN pims_units pu ON pu.job_no = r.project_id AND pu.unit_no = r.unit_no
         JOIN pc2_emp.users u ON upper(u.id) = upper(r.user_id)
         WHERE r.role_code IN ('GL', 'SGL')
           AND u.is_active = 1 AND nullif(trim(u.department), '') IS NOT NULL
         UNION
-        SELECT u.id::varchar(50), 'GL', u.department::varchar(100), pu.job_no, pu.unit_no, NULL, 'pims'
+        SELECT u.id::varchar(50), 'GL', ${DEPT('u.department')}::varchar(100), pu.job_no, pu.unit_no, NULL, 'pims'
         FROM pc2_pims.project_sgls s
         JOIN pims_units pu ON pu.job_no = s.project_id AND pu.is_master
         JOIN pc2_emp.users u ON upper(u.id) = upper(s.user_id)
         WHERE u.is_active = 1 AND nullif(trim(u.department), '') IS NOT NULL
         UNION
-        SELECT u.id::varchar(50), 'GL', u.department::varchar(100), pu.job_no, pu.unit_no, NULL, 'level'
+        SELECT u.id::varchar(50), 'GL', ${DEPT('u.department')}::varchar(100), pu.job_no, pu.unit_no, NULL, 'level'
         FROM pc2_emp.users u
         JOIN pims_units pu ON pu.is_master
         WHERE u.is_active = 1 AND u.level >= 17 AND nullif(trim(u.department), '') IS NOT NULL;
