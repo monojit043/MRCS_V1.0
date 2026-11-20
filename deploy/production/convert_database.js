@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { ROOT, mod, envFile, readEnv, isPlaceholder, dbConfig, appRequire, pgTool, run, runScripts,
   assertStopped, backupRoot, stamp, ask, main } = require('./lib');
+const { keptJobs, removeJobs, printRemoved, jobsIn } = require('./split_jobs');
 
 main(async () => {
   const env = readEnv(ROOT);
@@ -108,14 +109,37 @@ main(async () => {
   runScripts(ROOT, [{ script: mod.migrate[1].script }], 'link PC-2');
   runScripts(ROOT, [{ script: '../deploy/production/conversion_report.js' }], 'report');
 
-  if (frozen) {
+  // Jobs that stay on the old MRCS (OLD_MRCS_KEEPS_JOBS) leave the integrated database — only after the
+  // full check above passed, so the check still compares everything with the old database.
+  const keep = keptJobs(env);
+  if (keep.length) {
+    const db = new Client(cfg);
+    await db.connect();
+    try {
+      const present = (await jobsIn(db)).filter((j) => keep.includes(j));
+      console.log(`\nJobs that stay on the OLD MRCS (OLD_MRCS_KEEPS_JOBS): ${keep.join(', ')}`);
+      if (present.length) {
+        const removed = await removeJobs(db, { remove: present });
+        console.log(`Removed from "${cfg.database}" (rows before -> after):`);
+        printRemoved(removed);
+      }
+      console.log(`The integrated MRCS now holds: ${(await jobsIn(db)).join(', ') || '(no reviews)'}`);
+    } finally {
+      await db.end();
+    }
+  }
+
+  if (frozen || keep.length) {
     // the go-live migration: remember it, so a later --again cannot replace the live data by accident
     const db = new Client(cfg);
     await db.connect();
     await db.query(`CREATE TABLE IF NOT EXISTS mrcs_go_live (migrated_at TIMESTAMPTZ NOT NULL DEFAULT now(), from_db TEXT NOT NULL)`);
     await db.query('INSERT INTO mrcs_go_live (from_db) VALUES ($1)', [oldDb]);
     await db.end();
-    console.log(`\nGo-live migration recorded: "${oldDb}" is frozen and "${cfg.database}" is now the LIVE MRCS database.`);
+    console.log(frozen
+      ? `\nGo-live migration recorded: "${oldDb}" is frozen and "${cfg.database}" is now the LIVE MRCS database.`
+      : `\nGo-live migration recorded: "${cfg.database}" is now the LIVE MRCS for every job except ${keep.join(', ')}.\n` +
+        `Next: split_old_database.bat (the old MRCS keeps only ${keep.join(', ')}), then start both.`);
   } else {
     console.log(`\n(The old database is not frozen — this is a test conversion; freeze_old_database.bat before the go-live run.)`);
   }
