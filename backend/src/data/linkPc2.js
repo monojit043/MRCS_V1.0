@@ -165,6 +165,7 @@ async function main() {
       --   pims     : PIMS GL / SGL on ANY unit of a group → GL on that group's master unit;
       --              PIMS project SGL → GL on every master unit of that job
       --   level    : eil_employees.level >= 17 → GL on every master unit of every active PIMS job
+      --              (level read as digits whether the column is integer or text)
       -- Computed GL rows have stage NULL (= every stage) and the person's own department.
       CREATE VIEW public.effective_assignments AS
         SELECT ua.employee_id::varchar(50) AS employee_id, ua.role::varchar(10) AS role,
@@ -189,7 +190,9 @@ async function main() {
         SELECT u.id::varchar(50), 'GL', ${DEPT('u.department')}::varchar(100), pu.job_no, pu.unit_no, NULL, 'level'
         FROM pc2_emp.users u
         JOIN pims_units pu ON pu.is_master
-        WHERE u.is_active = 1 AND u.level >= 17 AND nullif(trim(u.department), '') IS NOT NULL;
+        WHERE u.is_active = 1 AND nullif(trim(u.department), '') IS NOT NULL
+          -- level may be integer (dev) or text (office): digits only count, anything else = no level
+          AND (CASE WHEN trim(u.level::text) ~ '^[0-9]+$' THEN trim(u.level::text)::int END) >= 17;
     `);
 
     console.log("  4/4 reading live counts from PC-2...");
